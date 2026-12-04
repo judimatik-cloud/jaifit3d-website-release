@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Starting again in 2D: JAIFIT2D · JAIFIT3D</title><meta name="description" content="On 19 March the 3D attempt was set aside: why JAIFIT2D dropped DeepStream and triangulation, and how it assigned questions to cameras."><meta name="robots" content="index, follow"><link rel="canonical" href="https://jaifit3d.jowe.dev/devlog/march-2026-starting-again-in-2d/"><meta name="color-scheme" content="light dark"><meta property="og:type" content="website"><meta property="og:title" content="Starting again in 2D: JAIFIT2D · JAIFIT3D"><meta property="og:description" content="On 19 March the 3D attempt was set aside: why JAIFIT2D dropped DeepStream and triangulation, and how it assigned questions to cameras."><meta property="og:url" content="https://jaifit3d.jowe.dev/devlog/march-2026-starting-again-in-2d/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/_astro/SiteLayout.BHRs1u-t.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="hd"><div class="wrap"><a class="brand" href="/"><span class="brand__name">JAIFIT<span>3D</span></span><span class="brand__tag">Multi-camera<br>motion measurement</span></a><nav class="nav" aria-label="Main"><ul><li><a href="/motivation/">Motivation</a></li><li><a href="/ai/">AI</a></li><li><a href="/how-it-works/">How it works</a></li><li><a href="/origins/">Origins</a></li><li><a href="/devlog/" aria-current="page">Devlog</a></li><li><a href="/about/">About</a></li></ul></nav></div></header><main id="main" tabindex="-1"><article class="sec"><div class="wrap doc post"><p class="sec-label"><a href="/devlog/">Devlog</a></p><h1>Starting again in 2D: JAIFIT2D</h1><p class="post__meta mono"><time datetime="2026-03-20">2026-03-20</time> · revision 1</p><p><em>19–20 March 2026 · Written in December 2026 from the project’s commits, logs, notes and photographs; not a contemporary post.</em></p>
+<p>The new repository, JAIFIT2D, was created on 19 March. A design note from the following day gives two reasons for setting the 3D attempt aside: the Tesla P4 could not cope with the workload, and the IP cameras supplied no genuine NTP timestamps. The new application deliberately left out DeepStream and geometric 3D reconstruction.</p>
+<h2 id="the-planned-stack">The planned stack</h2>
+<p>Instead of a range of inference and video backends, JAIFIT2D concentrated on one stack. The README, written on 19 March and not changed again during March, describes the intended configuration:</p>
+<div class="post__table" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Technology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Person detection</td>
+<td>YOLOX-Tiny</td>
+</tr>
+<tr>
+<td>Pose estimation</td>
+<td>RTMPose-S</td>
+</tr>
+<tr>
+<td>Inference</td>
+<td>ONNX Runtime 1.17.1</td>
+</tr>
+<tr>
+<td>CUDA</td>
+<td>11.8</td>
+</tr>
+<tr>
+<td>cuDNN</td>
+<td>8.9.7</td>
+</tr>
+<tr>
+<td>Video ingest</td>
+<td>GStreamer 1.0</td>
+</tr>
+<tr>
+<td>Language</td>
+<td>Python 3.10+</td>
+</tr>
+<tr>
+<td>Web server</td>
+<td>FastAPI / Uvicorn</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>JSONL</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>Ansible / systemd</td>
+</tr>
+<tr>
+<td>Testing and static checks</td>
+<td>pytest, ruff, mypy</td>
+</tr>
+</tbody>
+</table></div>
+<p>The README justifies the older CUDA, cuDNN and ONNX Runtime versions as the last combination that supported the P4’s Pascal architecture with cuDNN 8. <code>pyproject.toml</code> only requires <code>onnxruntime-gpu&gt;=1.16</code>, and no surviving run confirms ONNX Runtime 1.17.1 on the P4. By 26 March, the reported running system used a much newer stack; that transition is covered in the next post.</p>
+<p>Video ingest was now based solely on GStreamer, with RTSP streams, local USB cameras or recorded files as inputs. The anchor camera for the side view was an Insta360 Ace Pro 2 connected over USB 3; the Reolink RTSP cameras supplied the front views.</p>
+<h2 id="more-targeted-inference">More targeted inference</h2>
+<p>The architecture as it stood at the end of March gave each camera its own worker thread. An observer state machine with the states Idle, Ready and Active set how often frames were analysed.</p>
+<p>YOLOX-Tiny (416 × 416 input) located the person, and RTMPose-S estimated the pose on the cropped region at its 192 × 256 input size rather than on the full frame. From 20 March, while the ROI tracker held a stable bounding box, the worker skipped detection and ran pose estimation only; the commit reports that this halved the GPU inference calls per frame. Detection then ran only on the first frame and after tracking loss, because the same commit disabled the periodic ROI refresh, which had re-run detection on every eighth inference. Angles, depth and tracking confidence were then passed to the exercise module.</p>
+<h2 id="which-camera-should-answer-which-question">Which camera should answer which question?</h2>
+<p>The design note of 20 March compares six approaches:</p>
+<div class="post__table" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Main drawback noted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Per-feature confidence selection</td>
+<td>Flickers between cameras with similar confidence and ignores the second-best source.</td>
+</tr>
+<tr>
+<td>Confidence-weighted blending</td>
+<td>Only meaningful for view-invariant features; depth and range of motion must not be blended.</td>
+</tr>
+<tr>
+<td>Latent-state Kalman fusion</td>
+<td>Assumes that every camera measures the same quantity, which holds only for view-invariant features.</td>
+</tr>
+<tr>
+<td>View-specialised late fusion</td>
+<td>The repetition counter still needs one primary source for phase detection.</td>
+</tr>
+<tr>
+<td>Soft attention with learned view priors</td>
+<td>More configuration per exercise, feature and camera.</td>
+</tr>
+<tr>
+<td>Learned fusion model (MLP)</td>
+<td>Needs training data; excessive for two or three cameras.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The note chose view-specialised late fusion. The side view assesses range of motion, sagittal angles and movement phase; the front view assesses symmetry, frontal alignment and lateral drift. Fusion happens at the level of assessments, not features, so perspective-dependent values are never averaged.</p>
+<p>The note counts the absence of any need for synchronisation as an advantage. That holds for geometric reconstruction, but the application still had to line up observations and exercise state in time.</p>
+<h2 id="keeping-the-source-of-a-measurement">Keeping the source of a measurement</h2>
+<p>The design note also proposes a central Body State Store. Each observation retains its body part, feature type, value, camera, placement, timestamp and confidence. Observations are collected rather than blended on arrival. Assessors are meant to query a preferred placement with a confidence fallback, or to retrieve all observations within a time window.</p>
+<p>The store was implemented on 20 March as a ring buffer with several selection strategies. By the end of March, the fusion thread was filling it and writing debug snapshots, but nothing queried it: the exercise counter still ran on the anchor stream. The proposed assessor layer was not yet connected to the training logic. Keeping the provenance of each measurement is an idea that returns in JAIFIT3D.</p>
+<h2 id="changing-coding-agents">Changing coding agents</h2>
+<p>The first versions of the project were developed mainly with OpenAI Codex. The owner later switched to Claude Code; by his own account, because of his experience with the quality of the generated code and because of ChatGPT’s billing arrangements at the time. No comparison of the two tools on the same task exists.</p>
+<p>The traces in the repositories are these. A note of 8 March recommends using API-key authentication for the next Codex hand-over instead of the rate-limited interactive access used until then. The last surviving Codex screenshot is from 13 March. The earliest recovered Claude Code note dates from the evening of 18 March, and the first commit with a Claude co-author trailer followed that night, still in the original repository; the seventeen earlier commits there have single-line messages and no trailers. All 33 JAIFIT2D commits in March carry such a trailer, although a trailer does not show which lines an agent wrote. The exact date of the switch is not recorded. The later formal division between implementation and independent review did not yet exist.</p>
+</div></article></main><footer class="ft"><div class="wrap"><p><strong>JAIFIT3D</strong> · independent engineering project</p><ul><li><a href="/legal/">Impressum</a></li><li><a href="/privacy/">Datenschutz</a></li><li><a href="/legal/#fonts">Licences</a></li></ul></div></footer><img class="gcp" src="https://jaifit3d.goatcounter.com/count?p=/devlog/march-2026-starting-again-in-2d/" alt="" width="1" height="1" referrerpolicy="no-referrer" aria-hidden="true"></body></html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moving towards industrial cameras · JAIFIT3D</title><meta name="description" content="A planning note of 31 March proposes Basler industrial cameras, with PTP or a hardware trigger for synchronisation. Expectations, not measurements."><meta name="robots" content="index, follow"><link rel="canonical" href="https://jaifit3d.jowe.dev/devlog/march-2026-moving-towards-industrial-cameras/"><meta name="color-scheme" content="light dark"><meta property="og:type" content="website"><meta property="og:title" content="Moving towards industrial cameras · JAIFIT3D"><meta property="og:description" content="A planning note of 31 March proposes Basler industrial cameras, with PTP or a hardware trigger for synchronisation. Expectations, not measurements."><meta property="og:url" content="https://jaifit3d.jowe.dev/devlog/march-2026-moving-towards-industrial-cameras/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/_astro/SiteLayout.BHRs1u-t.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="hd"><div class="wrap"><a class="brand" href="/"><span class="brand__name">JAIFIT<span>3D</span></span><span class="brand__tag">Multi-camera<br>motion measurement</span></a><nav class="nav" aria-label="Main"><ul><li><a href="/motivation/">Motivation</a></li><li><a href="/ai/">AI</a></li><li><a href="/how-it-works/">How it works</a></li><li><a href="/origins/">Origins</a></li><li><a href="/devlog/" aria-current="page">Devlog</a></li><li><a href="/about/">About</a></li></ul></nav></div></header><main id="main" tabindex="-1"><article class="sec"><div class="wrap doc post"><p class="sec-label"><a href="/devlog/">Devlog</a></p><h1>Moving towards industrial cameras</h1><p class="post__meta mono"><time datetime="2026-03-31">2026-03-31</time> · revision 1</p><p><em>31 March 2026 · Written in December 2026 from the project’s commits, logs, notes and photographs; not a contemporary post.</em></p>
+<p>Surveillance cameras are built to deliver compressed video. The project increasingly needed control over acquisition itself: when a frame is captured, a usable timestamp for it, the exposure settings and direct access to the image data.</p>
+<p>A planning note dated 31 March describes a Basler industrial-camera setup to replace the Insta360 and the two CX820 front cameras:</p>
+<div class="post__table" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Position</th>
+<th>Proposed camera</th>
+<th>Interface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Side</td>
+<td>Basler ace 2 a2A3840-45ucBAS</td>
+<td>USB3 Vision</td>
+</tr>
+<tr>
+<td>Front</td>
+<td>Basler ace 2 a2A2590-22gcBAS</td>
+<td>GigE Vision</td>
+</tr>
+<tr>
+<td>Left (optional)</td>
+<td>Basler ace 2 a2A2590-22gcBAS</td>
+<td>GigE Vision</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="vpf" data-kind="diagram"><div class="vpf__bar"><span class="vpf__id">CAMERA PLAN</span><span class="vpf__meta">drawn 4 December 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-07-camera-plan-diagram.webp" alt="Diagram. Three boxes around a central box labelled Processing PC, Basler Pylon SDK. Side: Basler ace 2 a2A3840-45ucBAS, USB3 Vision, realised later. Front: Basler ace 2 a2A2590-22gcBAS, GigE Vision, realised later. Additional view: the same GigE model, drawn dashed, remained a proposal. A footnote gives the planned lens, the GigE bandwidth estimate and the synchronisation options, and states that the timing is expected, not measured." width="1600" height="900" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Diagram — drawn afterwards, not captured data.</span><span class="vpf__text"> Diagram, drawn afterwards from the planning note of 31 March 2026: three proposed Basler cameras and their interfaces. Only one USB3 and one GigE Basler were acquired later; the additional view remained a proposal.</span><span class="vpf__source"> Source: diagram drawn on 4 December 2026 from the planning note of 31 March 2026.</span></figcaption></figure>
+<p>The lens was a Kowa LM4NCL, given as 3.5 mm in the setup notes for the USB camera; for the GigE cameras the note leaves the lens choice open. Camera access was planned through Basler’s pylon SDK.</p>
+<p>The GigE model delivers 2592 × 1944 pixels (5 MP) at up to 22 fps. In 8-bit Bayer format that is about 110 MB/s, close to the 125 MB/s of Gigabit Ethernet; the note rules out BGR8 and 12-bit formats for this reason. Raw frames would remove RTSP and H.265 decoding from the front-camera path.</p>
+<p>The note estimates three cameras, three lenses and a PoE switch or injector at about EUR 1,372, or about EUR 808 without the second GigE camera. This is a historical estimate, not actual expenditure. Two Basler cameras were eventually bought, one USB3 and one GigE model; the second GigE camera remained a proposal.</p>
+<h2 id="ptp-or-a-hardware-trigger">PTP or a hardware trigger?</h2>
+<p>The USB3 camera has no PTP support. The note considers three ways to synchronise the cameras, with the jitter it expected for each:</p>
+<ul>
+<li>a PTP-synchronised GigE camera, with the host software-triggering the USB3 camera: 1–5 ms;</li>
+<li>a hardware trigger, with a cable from the GigE camera’s strobe output to the USB3 camera’s trigger input: under 10 µs;</li>
+<li>several GigE cameras sharing a PTP clock and acquiring in synchronised free-run mode: under 1 µs.</li>
+</ul>
+<p>These are the note’s expectations, not measurements; testing each option is listed as an open task. Which approach would work reliably was still an open question at the end of March.</p>
+<p>A development note of 31 March reports that the USB3 Basler was already on its way. According to later project records, it arrived on 1 April and replaced the Insta360 the same day. A return to geometric 3D reconstruction had not yet been decided.</p>
+</div></article></main><footer class="ft"><div class="wrap"><p><strong>JAIFIT3D</strong> · independent engineering project</p><ul><li><a href="/legal/">Impressum</a></li><li><a href="/privacy/">Datenschutz</a></li><li><a href="/legal/#fonts">Licences</a></li></ul></div></footer><img class="gcp" src="https://jaifit3d.goatcounter.com/count?p=/devlog/march-2026-moving-towards-industrial-cameras/" alt="" width="1" height="1" referrerpolicy="no-referrer" aria-hidden="true"></body></html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Two cameras, two time bases · JAIFIT3D</title><meta name="description" content="Two elevated front cameras, a first 3D attempt with DeepStream on a Tesla P4, and why a shared timestamp is not a shared exposure time."><meta name="robots" content="index, follow"><link rel="canonical" href="https://jaifit3d.jowe.dev/devlog/march-2026-two-cameras-two-time-bases/"><meta name="color-scheme" content="light dark"><meta property="og:type" content="website"><meta property="og:title" content="Two cameras, two time bases · JAIFIT3D"><meta property="og:description" content="Two elevated front cameras, a first 3D attempt with DeepStream on a Tesla P4, and why a shared timestamp is not a shared exposure time."><meta property="og:url" content="https://jaifit3d.jowe.dev/devlog/march-2026-two-cameras-two-time-bases/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/_astro/SiteLayout.BHRs1u-t.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="hd"><div class="wrap"><a class="brand" href="/"><span class="brand__name">JAIFIT<span>3D</span></span><span class="brand__tag">Multi-camera<br>motion measurement</span></a><nav class="nav" aria-label="Main"><ul><li><a href="/motivation/">Motivation</a></li><li><a href="/ai/">AI</a></li><li><a href="/how-it-works/">How it works</a></li><li><a href="/origins/">Origins</a></li><li><a href="/devlog/" aria-current="page">Devlog</a></li><li><a href="/about/">About</a></li></ul></nav></div></header><main id="main" tabindex="-1"><article class="sec"><div class="wrap doc post"><p class="sec-label"><a href="/devlog/">Devlog</a></p><h1>Two cameras, two time bases</h1><p class="post__meta mono"><time datetime="2026-03-18">2026-03-18</time> · revision 1</p><p><em>14–18 March 2026 · Written in December 2026 from the project’s commits, logs, notes and photographs; not a contemporary post.</em></p>
+<p>Joint angles measured in two different images are not directly comparable. The next approach therefore aimed to reconstruct a shared three-dimensional skeleton first and to derive features from it afterwards. The first geometric experiments used two elevated Reolink front cameras, labelled CX820 in the project configuration. The software included ChArUco calibration, triangulation and a basic three-dimensional wireframe view in the browser.</p>
+<figure class="vpf" data-kind="photo"><div class="vpf__bar"><span class="vpf__id">FRONT CAMERAS</span><span class="vpf__meta">13 March 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-03-front-cameras-above-tv.webp" alt="Two white dome cameras screwed to the ends of a horizontal pine board, which is fixed to the wall by a vertical board above the top edge of a television; cables hang down and a houseplant leaf reaches into the picture." width="900" height="565" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Photograph.</span><span class="vpf__text"> The two elevated front cameras on a wooden T-beam above the television, in a photo shared on 13 March 2026.</span><span class="vpf__source"> Source: photograph by the project initiator, received 13 March 2026.</span></figcaption></figure>
+<h2 id="gpu-inference-on-pascal">GPU inference on Pascal</h2>
+<p>At the same time, more of the processing was to move to the GPU, where the Tesla P4 was limited both in capacity and in compatibility with current inference software.</p>
+<p>One path used ONNX Runtime 1.23.2 with CUDA 12, cuDNN 9 and TensorRT 10. According to the project’s handover of 18 March, both the TensorRT and the CUDA execution provider failed their validation check on the P4 (compute capability 6.1), so detector and pose model ran on the CPU provider. The fallback code catches the validation exceptions and does not log them when a later provider succeeds; the original error messages are lost.</p>
+<p>The next attempt used NVIDIA DeepStream 6.4, at first inside NVIDIA’s DeepStream 6.4 samples image, extended with pyds 1.1.10, PyGObject and the GStreamer Python bindings.</p>
+<p>The same handover reports FP16 TensorRT engines for batch sizes one and two built on the P4, and a replay of two recorded streams that produced 790 Stage-1 messages, 395 from each source. Neither the engine files nor the replay logs survive. The report describes successful processing of recorded input, not live throughput or synchronisation.</p>
+<p>By 18 March, DeepStream no longer ran inside the container. An installation script creates a container from the image, copies the DeepStream 6.4 tree out with <code>docker cp</code>, places TensorRT 8.6.1, cuDNN 8.9.4, CUDA 12.2 libraries and <code>trtexec</code> in separate host directories, and registers them with the dynamic linker and the Python environment. This was a transplant onto the existing Pascal stack, not a conventional SDK installation. The script is in the repository; that it was run is recorded only in the project’s documentation.</p>
+<div class="post__table" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Documented host configuration, 18 March</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU</td>
+<td>NVIDIA Tesla P4</td>
+</tr>
+<tr>
+<td>OS</td>
+<td>Ubuntu 22.04</td>
+</tr>
+<tr>
+<td>NVIDIA driver</td>
+<td>535.288.01</td>
+</tr>
+<tr>
+<td>DeepStream</td>
+<td>6.4</td>
+</tr>
+<tr>
+<td>TensorRT</td>
+<td>8.6.1 (from the image)</td>
+</tr>
+<tr>
+<td>cuDNN</td>
+<td>8.9.4 (from the image)</td>
+</tr>
+<tr>
+<td>Python / bindings</td>
+<td>3.10 / pyds 1.1.10</td>
+</tr>
+<tr>
+<td>Video proxy</td>
+<td>MediaMTX</td>
+</tr>
+<tr>
+<td>Person detector</td>
+<td>NVIDIA PeopleNet</td>
+</tr>
+<tr>
+<td>Tracking</td>
+<td>NVIDIA nvtracker</td>
+</tr>
+<tr>
+<td>Pose estimation</td>
+<td>NVIDIA BodyPoseNet</td>
+</tr>
+<tr>
+<td>Pose input</td>
+<td>384 × 576 pixels</td>
+</tr>
+<tr>
+<td>ROI aspect ratio</td>
+<td>2:3</td>
+</tr>
+</tbody>
+</table></div>
+<p>Processing was split into two stages. Stage 1, in DeepStream, handled person detection, tracking and pose estimation. Stage 2 kept observation matching, triangulation, temporal filtering and metrics on the CPU.</p>
+<h2 id="a-shared-timestamp-is-not-a-shared-exposure-time">A shared timestamp is not a shared exposure time</h2>
+<p>Triangulation assumes that corresponding image points show the same instant. If the person moves between the two exposures, the back-projected rays need not meet.</p>
+<p>The front cameras delivered H.265 over RTSP. Each image went through encoding, network transport, buffering and decoding before it reached the analysis process, so arrival time at the host is not exposure time. RTP timestamps and presentation timestamps describe timing within one stream; without a trustworthy mapping to a common clock, they cannot be compared across cameras as capture times.</p>
+<p>Several approaches were implemented or investigated during March:</p>
+<ul>
+<li><strong>Host timestamps:</strong> assign a monotonic time on the host when a frame is acquired and match nearby observations.</li>
+<li><strong>NTP and RTP/PTS:</strong> try to obtain usable stream timing through GStreamer and DeepStream.</li>
+<li><strong>Batch timestamps:</strong> give images processed in the same DeepStream batch a shared host-side reference. This is a processing-time reference, not simultaneous exposure.</li>
+<li><strong>Offline motion alignment:</strong> estimate a time offset by comparing the vertical movement of detected keypoints in two recorded streams.</li>
+<li><strong>Frame sidecars:</strong> write additional JSONL files with frame indices, PTS, DTS and other timing information.</li>
+</ul>
+<p>Not every approach in the code of 18 March has a surviving test run.</p>
+<figure class="vpf" data-kind="diagram"><div class="vpf__bar"><span class="vpf__id">STAGES AND CLOCKS</span><span class="vpf__meta">drawn 4 December 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-03-stages-and-clocks-diagram.webp" alt="Diagram. Two parallel lanes, front camera L and R, each run through exposure and H.265 encoding in the camera, RTSP over the network, and buffering and decoding on the host. They merge into Stage 1 on the GPU (DeepStream 6.4 on the Tesla P4 with PeopleNet, nvtracker and BodyPoseNet), followed by Stage 2 on the CPU (observation matching, triangulation, temporal filtering, metrics). Below, five clocks are listed: exposure time, RTP/PTS timestamps, host monotonic time, DeepStream batch time and offline motion alignment of recorded clips. A note says that a shared timestamp is not a shared exposure time." width="1600" height="900" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Diagram — drawn afterwards, not captured data.</span><span class="vpf__text"> Diagram, drawn afterwards: the path of each front-camera frame to the two processing stages, and the clocks available along the way. Based on the March 2026 code and the host documentation of 18 March; no timings are shown.</span><span class="vpf__source"> Source: diagram drawn on 4 December 2026 from the project code and host documentation of 18 March 2026.</span></figcaption></figure>
+<h2 id="what-the-experiments-produced">What the experiments produced</h2>
+<p>Eleven pairs of recordings from 14–17 March survive, together with several offline evaluation files.</p>
+<p>According to the handover, a landscape-orientation test on 15 March went comparatively well:</p>
+<ul>
+<li>32 of 32 evaluated frame pairs passed the readiness criteria.</li>
+<li>Mean number of reconstructed joints: 12.938.</li>
+<li>Mean reprojection error: 8.655 pixels.</li>
+<li>Mean triangulation angle: 15.673 degrees.</li>
+</ul>
+<p>These are internal reconstruction metrics, not evidence of anatomical accuracy, and the output file of this run has not been recovered.</p>
+<p>In another experiment, the cameras were rotated to portrait orientation to cover more of the person. An RTMPose-based offline alignment then estimated a start offset of around 2.8 seconds between the clips, which meant that earlier comparisons of frame zero in each recording had been misleading. This is an estimated clip-start offset, not a measured difference in exposure time.</p>
+<p>The surviving offline evaluations from 17 March vary widely:</p>
+<div class="post__table" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Run (UTC)</th>
+<th style="text-align: right">Estimated lag</th>
+<th style="text-align: right">Ready with auto-sync</th>
+<th style="text-align: right">Ready without auto-sync</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>124920</td>
+<td style="text-align: right">+3.0 s</td>
+<td style="text-align: right">1/35</td>
+<td style="text-align: right">1/41</td>
+</tr>
+<tr>
+<td>125407</td>
+<td style="text-align: right">+1.0 s</td>
+<td style="text-align: right">10/39</td>
+<td style="text-align: right">1/39</td>
+</tr>
+<tr>
+<td>132559</td>
+<td style="text-align: right">+0.2 s</td>
+<td style="text-align: right">29/62</td>
+<td style="text-align: right">17/62</td>
+</tr>
+<tr>
+<td>133425</td>
+<td style="text-align: right">−0.8 s</td>
+<td style="text-align: right">0/35</td>
+<td style="text-align: right">0/37</td>
+</tr>
+</tbody>
+</table></div>
+<p>The +3.0 s estimate lies at the edge of the search interval. The denominators differ because the evaluated frame pairings differ. The evaluation required at least six joints and used a 24-pixel reprojection threshold, a confidence threshold of 0.2, sampling every 0.5 seconds and a 0.2-second matching grid.</p>
+<p>The last run also reports a sync-lock delta of only 7.562 milliseconds after about 20 seconds, yet none of its evaluated frame pairs passed the reconstruction criteria. In the sidecar-based evaluation without auto-sync, the reprojection check rejected 613 of 614 joint pairs.</p>
+<p>The lock monitored a separately running pipeline, not the exposure times of the separately recorded FFmpeg streams, and the surviving sidecars contain relative timestamps starting at zero rather than a shared absolute capture time. Inconsistent calibration or image-coordinate transformations after the portrait rotation could also account for some of the reprojection failures. The evidence does not establish a single cause.</p>
+<h2 id="a-higher-readiness-rate">A higher readiness rate</h2>
+<p>A commit late on 18 March reports readiness rising from 41 to 77 per cent. The same change raised the reprojection threshold from 32 to 100 pixels and lowered the minimum joint count from four to three. The reconstruction accepted more frames; that does not show that it became more accurate.</p>
+<p>The first geometric 3D approach was put aside the following day, with GPU throughput and the temporal alignment of the cameras still unresolved.</p>
+</div></article></main><footer class="ft"><div class="wrap"><p><strong>JAIFIT3D</strong> · independent engineering project</p><ul><li><a href="/legal/">Impressum</a></li><li><a href="/privacy/">Datenschutz</a></li><li><a href="/legal/#fonts">Licences</a></li></ul></div></footer><img class="gcp" src="https://jaifit3d.goatcounter.com/count?p=/devlog/march-2026-two-cameras-two-time-bases/" alt="" width="1" height="1" referrerpolicy="no-referrer" aria-hidden="true"></body></html>

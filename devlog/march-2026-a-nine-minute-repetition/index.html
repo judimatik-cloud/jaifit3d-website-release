@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A nine-minute repetition · JAIFIT3D</title><meta name="description" content="A single logged push-up lasted 569 seconds and still scored 65. What the scoring formula, the counter and the archived log reveal about it."><meta name="robots" content="index, follow"><link rel="canonical" href="https://jaifit3d.jowe.dev/devlog/march-2026-a-nine-minute-repetition/"><meta name="color-scheme" content="light dark"><meta property="og:type" content="website"><meta property="og:title" content="A nine-minute repetition · JAIFIT3D"><meta property="og:description" content="A single logged push-up lasted 569 seconds and still scored 65. What the scoring formula, the counter and the archived log reveal about it."><meta property="og:url" content="https://jaifit3d.jowe.dev/devlog/march-2026-a-nine-minute-repetition/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/_astro/SiteLayout.BHRs1u-t.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="hd"><div class="wrap"><a class="brand" href="/"><span class="brand__name">JAIFIT<span>3D</span></span><span class="brand__tag">Multi-camera<br>motion measurement</span></a><nav class="nav" aria-label="Main"><ul><li><a href="/motivation/">Motivation</a></li><li><a href="/ai/">AI</a></li><li><a href="/how-it-works/">How it works</a></li><li><a href="/origins/">Origins</a></li><li><a href="/devlog/" aria-current="page">Devlog</a></li><li><a href="/about/">About</a></li></ul></nav></div></header><main id="main" tabindex="-1"><article class="sec"><div class="wrap doc post"><p class="sec-label"><a href="/devlog/">Devlog</a></p><h1>A nine-minute repetition</h1><p class="post__meta mono"><time datetime="2026-03-13">2026-03-13</time> · revision 1</p><p><em>9–13 March 2026 · Written in December 2026 from the project’s commits, logs, notes and photographs; not a contemporary post.</em></p>
+<p>On 13 March, the elevated front camera logged a push-up repetition that lasted 569.2 seconds. The score was 65 out of 100, labelled “ok”.</p>
+<h2 id="the-scoring-formula">The scoring formula</h2>
+<p>The first push-up score, introduced between the night of 4 March and the evening of 5 March, combined three components:</p>
+<div class="post__table" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th style="text-align: right">Weight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Depth</td>
+<td style="text-align: right">50%</td>
+</tr>
+<tr>
+<td>Tempo</td>
+<td style="text-align: right">30%</td>
+</tr>
+<tr>
+<td>Tracking confidence</td>
+<td style="text-align: right">20%</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Depth</strong> uses the span between the highest and lowest depth value within the repetition. A span of 0.42 or more scores 1.</li>
+<li><strong>Tempo</strong> has a target duration of 1.3 seconds: <code>tempo = max(0, 1 − |d − 1.3| / 1.0)</code>. It is therefore zero for durations of 2.3 seconds or more, and of 0.3 seconds or less.</li>
+<li><strong>Tracking confidence</strong> is the mean confidence over the repetition.</li>
+</ul>
+<p>Scores of at least 80 were labelled “good”, at least 60 “ok”, and anything lower “poor”. These are the single-camera weights; additional multi-camera components can change them.</p>
+<p>For the 569-second entry, depth scored 1, tempo 0 and tracking confidence about 0.75:</p>
+<p>100 × (0.5 × 1 + 0.3 × 0 + 0.2 × 0.75) = 65</p>
+<p>The arithmetic was correct; the definition of a repetition was not. The counter had a minimum duration but no maximum. To be counted at all, a repetition has to cross both thresholds, so with the documented thresholds its depth span is at least 0.34, which corresponds to a depth score of about 0.81. Once depth scores 1 and tempo 0, the single-camera score reduces to <code>50 + 20 × confidence</code>, and a mean confidence of 0.5 is enough for “ok”, however long the repetition lasted. This shortcut does not apply to repetitions with a depth score below 1 or to scores with multi-camera components.</p>
+<p>The archived log of this camera covers 11 to 13 March and contains 91 counted repetitions. Of these, 89 reached the full depth score and 61 had a tempo score of zero. The shortest of those 61 lasted 2.302 seconds; the longest repetition still scoring above zero lasted 2.083 seconds. For all 91, the logged tempo component matches the formula above. Overall, 20 repetitions were rated “good”, 62 “ok” and 9 “poor”.</p>
+<h2 id="what-the-log-shows">What the log shows</h2>
+<p>The log comes from the elevated front camera, not from the low side view that the push-up policy names as its source. No frame recorded during the 569 seconds fell below the confidence threshold of 0.08, so skipping low-confidence frames played no part in this entry. The smoothed depth never stayed at or below the upper-position threshold of 0.28 for two consecutive frames, so the counter remained in the lower position. The interval falls into two phases with clearly different projected joint angles:</p>
+<div class="post__table" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Interval (UTC)</th>
+<th style="text-align: right">Median knee angle</th>
+<th style="text-align: right">Median elbow angle</th>
+<th style="text-align: right">Median confidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10:29:53–10:33:10</td>
+<td style="text-align: right">179°</td>
+<td style="text-align: right">29°</td>
+<td style="text-align: right">0.77</td>
+</tr>
+<tr>
+<td>10:33:10–10:39:22</td>
+<td style="text-align: right">88°</td>
+<td style="text-align: right">73°</td>
+<td style="text-align: right">0.75</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="vpf" data-kind="measurement"><div class="vpf__bar"><span class="vpf__id">569-SECOND REPETITION</span><span class="vpf__meta">13 March 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-02-569s-repetition.webp" alt="Three stacked time-series panels from 10:26 to 10:44 UTC. A long shaded span from 10:29:53 to 10:39:22 is labelled 569 s, score 65 (ok). Within it the smoothed depth stays above the 0.28 threshold until the last two frames; the projected knee angle is close to 180 degrees until 10:33:10 and close to 90 degrees afterwards; confidence stays between about 0.6 and 0.9, far above the 0.08 minimum." width="1440" height="960" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Measured data.</span><span class="vpf__text"> Data graphic from the archived log of one elevated front camera, 13 March 2026, 10:26–10:44 UTC. Top: the smoothed depth that the counter used, with its two thresholds. Middle: elbow and knee angles as projected into the 2D image, per frame. Bottom: model confidence with the minimum of 0.08. Shaded spans are counted repetitions; the dashed line at 10:33:10 separates the two phases in the table. Not a reconstruction of what happened in front of the camera.</span><span class="vpf__source"> Source: archived log of one elevated front camera, 13 March 2026 (10:26–10:44 UTC); graphic drawn on 4 December 2026.</span></figcaption></figure>
+<p>These are 2D angle estimates from one elevated camera, and no video of the interval survives. They do not show what the person was doing. A complete set of logged frames also does not prove that every camera frame arrived. A second long entry shortly afterwards, of about 142 seconds, shows the same pattern and also scored about 65.</p>
+<p>Model confidence does not measure technique either: keypoints can be detected with high confidence in a badly performed exercise.</p>
+<h2 id="more-camera-views">More camera views</h2>
+<p>By 13 March, the configuration separated physical cameras from logical placements such as <code>side_low</code> and <code>front_high</code>. Exercise policies named the placement that supplies each measurement.</p>
+<p>A history of recent observations from each stream was used to assemble ObservationBundles by nearest timestamp. The early multi-camera score could include the availability and tracking quality of additional views. The code of 13 March also contains image-plane alignment proxies such as shoulder and hip tilt and differences between projected elbow angles. These are not measurements of three-dimensional symmetry.</p>
+<figure class="vpf" data-kind="screenshot"><div class="vpf__bar"><span class="vpf__id">FUSION SUMMARY</span><span class="vpf__meta">13 March 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-02-dashboard-fusion-summary.webp" alt="Dark web dashboard. Fusion Summary tiles read: exercise pushup, plan set 1/3, set start idle, set reps 0, coverage 50%, sync 28 ms; tags show anchor front_high_right and missing side_mid. A Set Planner panel shows pushup, 3 sets, 5 target reps, 90 s rest. A setup panel lists side_mid with rtmpose_body_with_feet for rep and rom, and front_high_left and front_high_right with mediapipe_tasks for alignment and fallback." width="1600" height="759" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Screenshot.</span><span class="vpf__text"> Dashboard of the first project, shared on 13 March 2026. The fusion summary names front_high_right as the anchor stream, bundles both front placements and reports side_mid as missing. &#39;Coverage&#39; is the share of required placements present; &#39;Sync&#39; is the largest gap between host timestamps within the bundle, not an exposure offset. The setup panel shows which pose model and role each placement had.</span><span class="vpf__source"> Source: screenshot of the first project’s dashboard, received 13 March 2026.</span></figcaption></figure>
+<h2 id="video-processing-and-hardware">Video processing and hardware</h2>
+<p>With every additional camera, video handling took a larger share of the work. MediaMTX, part of the setup since the first import, acted as a local RTSP proxy, so that ingest, analysis and display did not each open their own connection to a camera. The browser dashboard used WebRTC for raw images and MJPEG for annotated ones, because WebRTC had not been stable for the overlay streams on this host.</p>
+<p>On 11 March, the Tesla P4 got a more permanent cooling arrangement: a radial fan in a yellow 3D-printed adaptor.</p>
+<figure class="vpf" data-kind="photo"><div class="vpf__bar"><span class="vpf__id">P4 FAN ADAPTOR</span><span class="vpf__meta">11 March 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-02-p4-fan-adapter.webp" alt="An NVIDIA Tesla P4 card lying on a wooden table; a yellow printed adaptor at one end holds a silver radial fan with a black cable." width="1600" height="901" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Photograph.</span><span class="vpf__text"> 11 March 2026: the Tesla P4 with a radial fan in a yellow 3D-printed adaptor at the end of the card.</span><span class="vpf__source"> Source: photograph by the project initiator, 11 March 2026.</span></figcaption></figure>
+<p>A dashboard screenshot from the evening of 13 March shows inference rates of only 2.9 and 1.5 fps for the two high-resolution front streams. The single-camera service log from earlier that day has a median inference rate of 9.3 fps, and 14.4 fps on 11 March. The configurations differ, so these figures are not a scaling benchmark, but the machine assembled for one camera was now serving several streams.</p>
+</div></article></main><footer class="ft"><div class="wrap"><p><strong>JAIFIT3D</strong> · independent engineering project</p><ul><li><a href="/legal/">Impressum</a></li><li><a href="/privacy/">Datenschutz</a></li><li><a href="/legal/#fonts">Licences</a></li></ul></div></footer><img class="gcp" src="https://jaifit3d.goatcounter.com/count?p=/devlog/march-2026-a-nine-minute-repetition/" alt="" width="1" height="1" referrerpolicy="no-referrer" aria-hidden="true"></body></html>

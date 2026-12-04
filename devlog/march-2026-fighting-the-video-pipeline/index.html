@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fighting the video pipeline · JAIFIT3D</title><meta name="description" content="USB dropouts, RTSP decoding and a newer GPU stack: the video-pipeline problems of late March 2026 and how ingest moved into separate processes."><meta name="robots" content="index, follow"><link rel="canonical" href="https://jaifit3d.jowe.dev/devlog/march-2026-fighting-the-video-pipeline/"><meta name="color-scheme" content="light dark"><meta property="og:type" content="website"><meta property="og:title" content="Fighting the video pipeline · JAIFIT3D"><meta property="og:description" content="USB dropouts, RTSP decoding and a newer GPU stack: the video-pipeline problems of late March 2026 and how ingest moved into separate processes."><meta property="og:url" content="https://jaifit3d.jowe.dev/devlog/march-2026-fighting-the-video-pipeline/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/_astro/SiteLayout.BHRs1u-t.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="hd"><div class="wrap"><a class="brand" href="/"><span class="brand__name">JAIFIT<span>3D</span></span><span class="brand__tag">Multi-camera<br>motion measurement</span></a><nav class="nav" aria-label="Main"><ul><li><a href="/motivation/">Motivation</a></li><li><a href="/ai/">AI</a></li><li><a href="/how-it-works/">How it works</a></li><li><a href="/origins/">Origins</a></li><li><a href="/devlog/" aria-current="page">Devlog</a></li><li><a href="/about/">About</a></li></ul></nav></div></header><main id="main" tabindex="-1"><article class="sec"><div class="wrap doc post"><p class="sec-label"><a href="/devlog/">Devlog</a></p><h1>Fighting the video pipeline</h1><p class="post__meta mono"><time datetime="2026-03-31">2026-03-31</time> · revision 1</p><p><em>21–31 March 2026 · Written in December 2026 from the project’s commits, logs, notes and photographs; not a contemporary post.</em></p>
+<p>Dropping 3D removed the need for synchronised exposures, not the need for reliable camera ingest. The remaining problems affected both the USB side camera and the network streams.</p>
+<h2 id="an-action-camera-as-the-anchor">An action camera as the anchor</h2>
+<p>The Insta360 Ace Pro 2 first appears in the configuration on 10 March, as a V4L2 source at 1920 × 1080 and 30 fps. A dashboard screenshot from that evening shows its side view tagged as the anchor stream. The anchor supplied the repetition count; the front cameras added observations.</p>
+<figure class="vpf" data-kind="screenshot"><div class="vpf__bar"><span class="vpf__id">SIDE VIEW AS ANCHOR</span><span class="vpf__meta">10 March 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-05-side-view-anchor.webp" alt="Dashboard card titled side_mid with the tags rep, rom, anchor, active rep and in bundle. Below it, an annotated wide-angle camera image of a living room: a red exercise mat on a wooden floor between two printed markers inside a yellow start-zone rectangle, a rowing machine at the right edge and small status text in the top-left corner." width="901" height="691" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Screenshot.</span><span class="vpf__text"> Dashboard card of the side_mid placement on 10 March 2026, 18:33 local time: a wide-angle side view of the mat with the start-zone frame and its two markers, tagged as anchor and active repetition source. The overlay reports an input rate of 30.0 fps.</span><span class="vpf__source"> Source: screenshot of the first project’s dashboard, 10 March 2026, 18:33 local time.</span></figcaption></figure>
+<p>Every committed configuration specifies H.264. The README of 19 March describes MJPEG, and a commit on 25 March reports a switch from MJPEG to H.264 with GPU decoding. The uncommitted local configuration used before that change has not survived, so the format actually in use until then is unknown.</p>
+<p>The USB problems began before the 2D restart:</p>
+<ul>
+<li><strong>13 March:</strong> blocking frame retrieval was replaced with a call that times out after 200 milliseconds.</li>
+<li><strong>19 March:</strong> JAIFIT2D changed the queue settings to deal with an exhausted buffer pool in the V4L2 source.</li>
+<li><strong>Around 22 March:</strong> a development note reports a deadlock in GStreamer’s appsink under Python 3.12 and GStreamer 1.24, worked around with a callback-based approach.</li>
+<li><strong>25 March:</strong> the USB warm-up timeout was raised from ten to twenty seconds. The commit message also mentions a pre-warm step before the analysis service starts; the local service unit containing it has not survived.</li>
+<li><strong>27 March:</strong> the service was changed to exit if the side-camera worker died, so that the service manager would restart it rather than let it carry on without its anchor.</li>
+</ul>
+<p>Notes from 31 March mention Linux USB error -71 (a protocol error) after reboots. No log containing the error has been found, and whether the camera, cable, firmware or host was responsible is not recorded. On 1 April a Basler USB3 Vision camera replaced the Insta360 as the side camera.</p>
+<h2 id="a-newer-gpu-stack">A newer GPU stack</h2>
+<p>The README of 19 March still describes the Tesla P4 and CUDA 11.8. A commit of 26 March shows how far the runtime had moved since. An Ubuntu update had installed TensorRT 10.16, built for CUDA 13.2, while the driver was from the 570 series (CUDA 12.8), and the TensorRT execution provider crashed with segmentation faults. The commit adds an environment variable, <code>JAIFIT2D_TRT=0</code>, to disable that provider without code changes, and reports TensorRT working after an upgrade to a 590-series driver.</p>
+<p>A development note from the same day describes the environment:</p>
+<div class="post__table" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Reported runtime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OS</td>
+<td>Ubuntu 24.04.4</td>
+</tr>
+<tr>
+<td>NVIDIA driver</td>
+<td>595.58.03</td>
+</tr>
+<tr>
+<td>ONNX Runtime</td>
+<td>1.24.4</td>
+</tr>
+<tr>
+<td>TensorRT</td>
+<td>10.16</td>
+</tr>
+<tr>
+<td>CUDA</td>
+<td>13.2</td>
+</tr>
+<tr>
+<td>GStreamer</td>
+<td>1.24</td>
+</tr>
+<tr>
+<td>Engine cache</td>
+<td>FP16, sm86</td>
+</tr>
+</tbody>
+</table></div>
+<p>The note’s driver version and the commit’s 590 series do not quite agree. The engine cache, however, was built for sm86, an Ampere GPU; the P4 is sm61. Hardware records from April name an NVIDIA A2. When the A2 replaced the P4, and why, is not recorded. NVIDIA’s 590 and later driver branches no longer support Pascal, so the P4 could not have run this stack; that is a constraint, not evidence of what caused the swap.</p>
+<h2 id="separating-the-decoder-from-analysis">Separating the decoder from analysis</h2>
+<p>On 25 March, RTSP ingest moved into separate processes that pass frames to the analysis process through shared memory. The commit names contention between GStreamer’s RTP jitter buffers and Python’s global interpreter lock as the reason, and reports that the main process dropped from 235 to 102 per cent CPU. That figure covers the main process only; a status note from 26 March reports about 110 per cent for each RTSP subprocess. V4L2 sources stayed in the main process.</p>
+<p>On 31 March, ghost images of earlier frames appeared during motion in the decoded RTSP H.264 streams. The commit attributes them to a race: the hardware decoder <code>nvh264dec</code> recycled its output surfaces before the asynchronous copy from GPU to host memory had completed. Restricting the number of output surfaces did not help. RTSP decoding was switched to the software decoder <code>avdec_h264</code>, and the shared-memory transfer went from two buffers to three. According to the commit, the software decoder used about the same CPU at this resolution, around 55 per cent, as the hardware path had. Hardware decoding remained in use for the USB camera.</p>
+</div></article></main><footer class="ft"><div class="wrap"><p><strong>JAIFIT3D</strong> · independent engineering project</p><ul><li><a href="/legal/">Impressum</a></li><li><a href="/privacy/">Datenschutz</a></li><li><a href="/legal/#fonts">Licences</a></li></ul></div></footer><img class="gcp" src="https://jaifit3d.goatcounter.com/count?p=/devlog/march-2026-fighting-the-video-pipeline/" alt="" width="1" height="1" referrerpolicy="no-referrer" aria-hidden="true"></body></html>

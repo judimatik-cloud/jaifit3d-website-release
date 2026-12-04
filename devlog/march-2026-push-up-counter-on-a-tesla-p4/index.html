@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A push-up counter on a Tesla P4 · JAIFIT3D</title><meta name="description" content="March 2026: one Reolink camera on the floor, a repurposed Tesla P4, three pose backends and a push-up counter built on two depth thresholds."><meta name="robots" content="index, follow"><link rel="canonical" href="https://jaifit3d.jowe.dev/devlog/march-2026-push-up-counter-on-a-tesla-p4/"><meta name="color-scheme" content="light dark"><meta property="og:type" content="website"><meta property="og:title" content="A push-up counter on a Tesla P4 · JAIFIT3D"><meta property="og:description" content="March 2026: one Reolink camera on the floor, a repurposed Tesla P4, three pose backends and a push-up counter built on two depth thresholds."><meta property="og:url" content="https://jaifit3d.jowe.dev/devlog/march-2026-push-up-counter-on-a-tesla-p4/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/_astro/SiteLayout.BHRs1u-t.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="hd"><div class="wrap"><a class="brand" href="/"><span class="brand__name">JAIFIT<span>3D</span></span><span class="brand__tag">Multi-camera<br>motion measurement</span></a><nav class="nav" aria-label="Main"><ul><li><a href="/motivation/">Motivation</a></li><li><a href="/ai/">AI</a></li><li><a href="/how-it-works/">How it works</a></li><li><a href="/origins/">Origins</a></li><li><a href="/devlog/" aria-current="page">Devlog</a></li><li><a href="/about/">About</a></li></ul></nav></div></header><main id="main" tabindex="-1"><article class="sec"><div class="wrap doc post"><p class="sec-label"><a href="/devlog/">Devlog</a></p><h1>A push-up counter on a Tesla P4</h1><p class="post__meta mono"><time datetime="2026-03-08">2026-03-08</time> · revision 1</p><p><em>4–8 March 2026 · Written in December 2026 from the project’s commits, logs, notes and photographs; not a contemporary post.</em></p>
+<p>The first camera was a Reolink RLC-820A surveillance camera lying on the floor beside the exercise mat. The host was built from parts of an old server. Photographs from 7 March show an ASRock AM4 motherboard with a boxed AMD cooler, a 512 GB NVMe drive and a Seasonic Focus power supply; according to the owner, the CPU was a Ryzen 5 5600G with 64 GB of RAM. The GPU was an NVIDIA Tesla P4: Pascal architecture (compute capability 6.1), 8 GB of memory, passively cooled and designed for the airflow of a server chassis. In an open case it needed help, which at first came from a USB desk fan. From 8 March the camera sat on an adjustable mount made from wood and two clamps.</p>
+<figure class="vpf" data-kind="photo"><div class="vpf__bar"><span class="vpf__id">WOODEN CAMERA MOUNT</span><span class="vpf__meta">8 March 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-01-wooden-camera-mount.webp" alt="A white dome surveillance camera fixed under the top bar of a pine frame; red and black bar clamps hold the frame together in front of a white curtain." width="1600" height="900" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Photograph.</span><span class="vpf__text"> 8 March 2026: the Reolink dome camera mounted in a wooden frame, held together by two bar clamps.</span><span class="vpf__source"> Source: photograph by the project initiator, 8 March 2026.</span></figcaption></figure><figure class="vpf" data-kind="photo"><div class="vpf__bar"><span class="vpf__id">TESLA P4 WITH DESK FAN</span><span class="vpf__meta">7 March 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-01-p4-desk-fan.webp" alt="Open PC case with a low-profile NVIDIA Tesla P4 card above a Seasonic Focus power supply; a grey USB desk fan stands in the case next to the cables." width="1600" height="901" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Photograph.</span><span class="vpf__text"> The Tesla P4 in the first processing PC, 7 March 2026: the passively cooled card on an ASRock AM4 board, with a USB desk fan standing in the open case.</span><span class="vpf__source"> Source: photograph by the project initiator, 7 March 2026.</span></figcaption></figure>
+<h2 id="the-first-software">The first software</h2>
+<p>A video and its frame log survive from the evening of 4 March. The 496 frames show detected keypoints and skeleton lines over the camera image, together with the repetition count, movement phase, depth and elbow angle. The counter ends at two. The log gives an effective rate of about 10.5 fps, but the video was saved at 20 fps and therefore plays at roughly double speed. Whether both repetitions were counted correctly cannot be checked independently.</p>
+<p>The first Git import, on 7 March, was already a modular Python application with three interchangeable pose backends:</p>
+<ul>
+<li>MoveNet on TensorFlow Lite, as a CPU baseline;</li>
+<li>MoveNet on TensorFlow, for GPU inference;</li>
+<li>MediaPipe Pose Landmarker, with 33 landmarks.</li>
+</ul>
+<p>Each backend was adapted to a common internal <code>PoseFrame</code>, so the movement analysis did not depend on the model.</p>
+<div class="post__table" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Pinned or documented version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Operating system</td>
+<td>Ubuntu 22.04</td>
+</tr>
+<tr>
+<td>TensorFlow</td>
+<td>2.16.1</td>
+</tr>
+<tr>
+<td>TensorFlow Hub</td>
+<td>0.16.1</td>
+</tr>
+<tr>
+<td>TensorFlow Lite Runtime</td>
+<td>2.14.0</td>
+</tr>
+<tr>
+<td>MediaPipe</td>
+<td>0.10.14</td>
+</tr>
+<tr>
+<td>OpenCV</td>
+<td>4.10.0.84</td>
+</tr>
+<tr>
+<td>NumPy</td>
+<td>1.26.4</td>
+</tr>
+<tr>
+<td>FastAPI</td>
+<td>0.115.8</td>
+</tr>
+<tr>
+<td>Uvicorn</td>
+<td>0.34.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>The package versions come from the requirements files for the different environments, not from an inventory of an actual installation. The NVIDIA 535 driver was installed on the evening of 4 March, between two rounds of GPU smoke tests; a terminal photograph from 7 March shows version 535.288.01. TensorFlow logs from 5 March report the P4 and cuDNN 8.9.7.</p>
+<p>Getting MediaPipe onto the GPU of a headless server was a separate problem. On 5 March, EGL initialisation failed and MediaPipe fell back to the CPU with XNNPACK. A terminal photograph from 7 March shows a surfaceless EGL context initialised on the P4 and the TensorFlow Lite GPU delegate created.</p>
+<p>On 5 March, a live comparison read the camera’s RTSP sub-stream with four backend configurations. Each processed 300 frames in about 149 seconds, and MoveNet on TensorFlow kept the GPU at about 1 per cent utilisation. The identical rate of 2 fps points to the input path rather than the models. Ingest tests on 8 March reached around 5 fps with OpenCV and 15–17 fps with FFmpeg or GStreamer. These were pipeline tests, not controlled model benchmarks.</p>
+<h2 id="counting-repetitions">Counting repetitions</h2>
+<p>Pose estimation yields keypoint positions in the image. Features derived from them are passed to an exercise module. The early push-up counter used a normalised depth feature with two thresholds:</p>
+<ul>
+<li>upper position: depth at or below 0.28;</li>
+<li>lower position: depth at or above 0.62.</li>
+</ul>
+<p>In the code of 13 March, feature extraction takes the backend’s depth value when it is positive and otherwise derives it from the projected elbow angle: <code>depth = clip((170 − angle_deg) / 100, 0, 1)</code>. The backends compute their value from the elbow angle in the same way. On unfiltered angles, the thresholds correspond to 142° and 108°. The runtime configuration smoothed depth and confidence exponentially (α = 0.35) and set a minimum confidence of 0.08 for push-ups, so these angles do not describe a decision on individual raw frames. Frames below the minimum confidence were skipped, and the counter kept its state.</p>
+<p>Each transition needed two qualifying frames. A repetition began on entering the lower position and was counted on the next entry into the upper position, provided at least 250 milliseconds had passed.</p>
+<p>The gap between the thresholds provides hysteresis against jitter in the detected keypoints. The depth value is a dimensionless proxy for elbow flexion, not a physical measurement of how far the chest travels towards the floor.</p>
+<figure class="vpf" data-kind="diagram"><div class="vpf__bar"><span class="vpf__id">COUNTER HYSTERESIS</span><span class="vpf__meta">drawn 4 December 2026</span></div><div class="vpf__body"><img class="vpf__media" src="/media/devlog-2026-03-01-counter-hysteresis-diagram.webp" alt="Diagram. A vertical depth scale from 0 to 1 marks an upper-position zone up to 0.28, a hysteresis band from 0.28 to 0.62 and a lower-position zone from 0.62, with elbow-angle equivalents of about 142 and 108 degrees. Beside it, two states: two consecutive frames at or above 0.62 switch from UP to DOWN; two at or below 0.28 switch back to UP and count a repetition if at least 250 ms have passed since entering DOWN." width="1600" height="900" loading="lazy" decoding="async"></div><figcaption class="vpf__cap"><span class="vpf__kind">Diagram — drawn afterwards, not captured data.</span><span class="vpf__text"> Diagram, drawn afterwards: the two depth thresholds and the state changes of the early push-up counter. Values from the March 2026 code; no measurement is shown.</span><span class="vpf__source"> Source: diagram drawn on 4 December 2026 from the push-up counter code of 13 March 2026.</span></figcaption></figure>
+<p>The first import also contained a squat module. Exercises emitted events such as <code>REP_STARTED</code>, <code>REP_COMPLETED</code> and <code>LOW_CONFIDENCE</code>, to which other parts of the application could react independently of the pose backend. A browser dashboard showed the camera images, and annotated videos and JSONL logs allowed recognition failures to be analysed afterwards without repeating the movement.</p>
+</div></article></main><footer class="ft"><div class="wrap"><p><strong>JAIFIT3D</strong> · independent engineering project</p><ul><li><a href="/legal/">Impressum</a></li><li><a href="/privacy/">Datenschutz</a></li><li><a href="/legal/#fonts">Licences</a></li></ul></div></footer><img class="gcp" src="https://jaifit3d.goatcounter.com/count?p=/devlog/march-2026-push-up-counter-on-a-tesla-p4/" alt="" width="1" height="1" referrerpolicy="no-referrer" aria-hidden="true"></body></html>
